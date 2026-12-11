@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKE — My Academic Knowledge Engine</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnToggleLeft" class="icon-btn" title="Toggle Chats">&#9776;</button>
+      <div class="brand">
+        <span class="brand-mark">MAKE</span>
+        <span class="brand-name">My Academic Knowledge Engine</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btnToggleRight" class="subtle-btn">
+        Sources <span id="topSourceCount" class="count-pill">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout-shell" id="layoutShell">
+    <!-- LEFT SIDEBAR: Chats Only -->
+    <aside class="sidebar sidebar-left">
+      <div class="sidebar-top">
+        <button id="btnNewChat" class="new-chat-btn">+ New Chat</button>
+      </div>
+      <div class="sidebar-label">CHATS</div>
+      <div id="chatList" class="chat-list"></div>
+    </aside>
+
+    <!-- CENTER: One Unified Clean Interface -->
+    <main class="main-canvas">
+      <section id="heroState" class="hero">
+        <div class="hero-inner">
+          <div class="hero-tag">HYBRID RAG · PGVECTOR + SQL RRF</div>
+          <h1 class="hero-title">Research, synthesize, and write at depth.</h1>
+          <p class="hero-subtitle">
+            Summarize your sources, generate high-yield practice questions, or compile 3–4 page answers with diagrams into PDF or Word.
+          </p>
+
+          <div class="quick-actions" id="heroActions">
+            <button class="quick-card" data-mode="summary" data-prompt="Summarize all selected sources into a clear, structured revision guide with a concept diagram and comparison table.">
+              <div class="quick-title">Summarize Sources</div>
+              <div class="quick-desc">Structured notes, key formulas, and diagrams</div>
+            </button>
+            <button class="quick-card" data-mode="qa_bank" data-prompt="Generate important exam and practice questions from the selected sources grouped into short (2-mark), analytical (5-mark), and long (10-mark) sections.">
+              <div class="quick-title">Practice Questions</div>
+              <div class="quick-desc">Important 2-mark, 5-mark &amp; 10-mark questions</div>
+            </button>
+            <button class="quick-card" data-mode="document" data-prompt="Write a comprehensive 3 to 4 page academic answer covering the core concepts in the selected sources, complete with a Mermaid architecture diagram, derivations, comparison table, and worked example.">
+              <div class="quick-title">3–4 Page Answer</div>
+              <div class="quick-desc">Deep exam-length write-up ready for PDF / DOCX</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="messageThread" class="thread hidden"></section>
+
+      <!-- Floating Centered Composer -->
+      <div class="composer-wrap">
+        <div class="composer">
+          <div class="composer-top">
+            <div class="intent-bar" id="intentBar">
+              <button class="intent-pill active" data-mode="chat">Auto</button>
+              <button class="intent-pill" data-mode="summary">Summarize</button>
+              <button class="intent-pill" data-mode="qa_bank">Practice Questions</button>
+              <button class="intent-pill" data-mode="document">3–4 Page Answer</button>
+            </div>
+            <label class="groq-toggle" title="Use Groq instead of Gemini">
+              <input type="checkbox" id="optGroq" />
+              <span>Groq</span>
+            </label>
+          </div>
+
+          <div class="composer-input-row">
+            <textarea
+              id="queryInput"
+              rows="1"
+              placeholder="Ask anything, paste questions for 3–4 page answers, or request a summary…"
+            ></textarea>
+            <button id="btnSend" class="send-btn" title="Send (Enter)">&rarr;</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: Sources Only -->
+    <aside class="sidebar sidebar-right">
+      <div class="sources-header">
+        <span class="sidebar-label" style="padding:0">SOURCES</span>
+        <div class="source-controls">
+          <button id="btnSelectAll" class="link-btn">All</button>
+          <span class="muted">/</span>
+          <button id="btnSelectNone" class="link-btn">None</button>
+        </div>
+      </div>
+
+      <div id="dropZone" class="dropzone" tabindex="0">
+        <input
+          type="file"
+          id="fileInput"
+          multiple
+          accept=".pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.md,.txt,.html,.csv"
+          hidden
+        />
+        <div class="drop-title">Upload Sources</div>
+        <div class="drop-sub">Drop PDF, DOCX, PPTX, Images, MD, TXT</div>
+      </div>
+
+      <div id="uploadJobs" class="job-list"></div>
+      <div id="sourceList" class="source-list"></div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.6/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="/static/app.js"></script>
+</body>
+</html>

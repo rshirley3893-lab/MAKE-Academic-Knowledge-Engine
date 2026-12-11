@@ -1,0 +1,16 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic-settings>=2.6.0
+python-multipart>=0.0.12
+asyncpg>=0.30.0
+pgvector>=0.3.6
+docling>=2.15.0
+sentence-transformers>=3.3.0
+transformers>=4.48.0
+numpy>=1.26.0
+scipy>=1.14.0
+groq>=0.13.0
+google-genai>=1.0.0
+httpx>=0.28.0
+python-docx>=1.1.2
+fpdf2>=2.8.1

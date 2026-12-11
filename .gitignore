@@ -1,0 +1,17 @@
+# Secrets (NEVER commit)
+.env
+
+# Local Python / caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local uploaded & bulky raw documents
+data/uploads/
+data/raw_pdfs/
+*.docx
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db

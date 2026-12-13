@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import io
 import re
+import struct
 import unicodedata
 from dataclasses import dataclass
 from typing import Any
@@ -293,8 +294,12 @@ def _safe_latin1(text: str) -> str:
 
 def _strip_inline_md(text: str) -> str:
     text = _clean_inline_math(text)
+    text = re.sub(r"\\([\$%&\#_])", r"\1", text)
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)", r"\1", text)
     text = re.sub(r"`(.+?)`", r"\1", text)
+    text = re.sub(r"\(\s+", "(", text)
+    text = re.sub(r"\s+\)", ")", text)
     return _normalize_unicode(text)
 
 
@@ -389,12 +394,10 @@ def _parse_markdown_blocks(content: str) -> list[_Block]:
                 blocks.append(_Block(kind="table", rows=norm_rows))
             continue
 
-        if stripped.startswith("### "):
-            blocks.append(_Block(kind="heading", level=3, text=_strip_inline_md(stripped[4:])))
-        elif stripped.startswith("## "):
-            blocks.append(_Block(kind="heading", level=2, text=_strip_inline_md(stripped[3:])))
-        elif stripped.startswith("# "):
-            blocks.append(_Block(kind="heading", level=1, text=_strip_inline_md(stripped[2:])))
+        heading_match = re.match(r"^(#{1,6})\s+(.+)$", stripped)
+        if heading_match:
+            lvl = min(len(heading_match.group(1)), 4)
+            blocks.append(_Block(kind="heading", level=lvl, text=_strip_inline_md(heading_match.group(2))))
         elif stripped.startswith(("- ", "* ")):
             blocks.append(_Block(kind="bullet", text=_normalize_unicode(_clean_inline_math(stripped[2:]))))
         elif re.match(r"^\d+\.\s+", stripped):
@@ -463,7 +466,7 @@ def export_docx(
 
     for blk in blocks:
         if blk.kind == "heading":
-            doc.add_heading(blk.text, level=blk.level)
+            doc.add_heading(blk.text, level=min(blk.level, 3))
         elif blk.kind == "bullet":
             p = doc.add_paragraph(style="List Bullet")
             _add_formatted_docx_runs(p, blk.text)
@@ -535,6 +538,12 @@ class _AcademicPDF(FPDF):
         self.set_text_color(10, 10, 10)
 
 
+def _png_dimensions(png_bytes: bytes) -> tuple[int, int] | None:
+    if len(png_bytes) >= 24 and png_bytes[:8] == b"\x89PNG\r\n\x1a\n":
+        return struct.unpack(">II", png_bytes[16:24])
+    return None
+
+
 def export_pdf(
     title: str,
     content: str,
@@ -560,10 +569,10 @@ def export_pdf(
 
     for blk in blocks:
         if blk.kind == "heading":
-            sizes = {1: 14, 2: 12.5, 3: 11.5}
+            sizes = {1: 14, 2: 12.5, 3: 11.5, 4: 10.8}
             pdf.ln(3 if blk.level <= 2 else 1.5)
-            pdf.set_font("Helvetica", "B", sizes.get(blk.level, 11.5))
-            pdf.multi_cell(usable_w, 7.5, _safe_latin1(blk.text))
+            pdf.set_font("Helvetica", "B", sizes.get(blk.level, 10.8))
+            pdf.multi_cell(usable_w, 7.0, _safe_latin1(blk.text), new_x="LMARGIN", new_y="NEXT")
             pdf.ln(1)
 
         elif blk.kind in ("bullet", "numbered"):
@@ -612,15 +621,33 @@ def export_pdf(
                 else None
             )
             if png_bytes:
-                if pdf.get_y() > pdf.h - 80:
-                    pdf.add_page()
-                pdf.ln(2)
-                pdf.image(io.BytesIO(png_bytes), x=pdf.l_margin + 4, w=usable_w - 8)
-                pdf.ln(4)
+                max_w = usable_w - 8
+                usable_h = pdf.h - pdf.t_margin - pdf.b_margin - 12
+                remaining_h = (pdf.h - pdf.b_margin - 10) - pdf.get_y()
+
+                dims = _png_dimensions(png_bytes)
+                if dims and dims[0] > 0 and dims[1] > 0:
+                    pw, ph = dims
+                    # If little vertical room remains, start cleanly on a new page
+                    if remaining_h < 75:
+                        pdf.add_page()
+                        remaining_h = usable_h
+                    max_h = min(remaining_h, usable_h * 0.78)
+                    scale = min(max_w / pw, max_h / ph)
+                    draw_w, draw_h = pw * scale, ph * scale
+                    x_pos = pdf.l_margin + (usable_w - draw_w) / 2.0
+                    pdf.ln(2)
+                    pdf.image(io.BytesIO(png_bytes), x=x_pos, w=draw_w, h=draw_h)
+                    pdf.ln(4)
+                else:
+                    if remaining_h < 80:
+                        pdf.add_page()
+                    pdf.image(io.BytesIO(png_bytes), x=pdf.l_margin + 4, w=max_w)
+                    pdf.ln(4)
             else:
                 pdf.set_fill_color(246, 247, 249)
                 pdf.set_font("Courier", "", 8.5)
-                pdf.multi_cell(usable_w, 4.6, _safe_latin1(blk.text), fill=True)
+                pdf.multi_cell(usable_w, 4.6, _safe_latin1(blk.text), fill=True, new_x="LMARGIN", new_y="NEXT")
                 pdf.ln(2.5)
 
         elif blk.kind == "code":
@@ -631,13 +658,17 @@ def export_pdf(
 
     if citations:
         pdf.ln(4)
+        pdf.set_x(pdf.l_margin)
         pdf.set_font("Helvetica", "B", 12.5)
-        pdf.multi_cell(usable_w, 7.5, "References")
+        pdf.multi_cell(usable_w, 7.5, "References", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(1)
         pdf.set_font("Helvetica", "", 9.5)
         for c in citations:
             ref = _safe_latin1(
                 f"[{c['index']}] {c['doc_title']} - {c['section_title']} ({c['page_label']})"
             )
-            pdf.multi_cell(usable_w, 5.2, ref)
+            pdf.set_x(pdf.l_margin)
+            pdf.multi_cell(usable_w, 5.2, ref, new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(0.8)
 
     return bytes(pdf.output())

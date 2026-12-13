@@ -24,6 +24,8 @@ DIAGRAM_RULES = (
     "`sequenceDiagram`, or `stateDiagram-v2`).\n"
     "- Keep Mermaid node labels short, plain text inside double quotes (e.g., `A[\"L1 Cache\"] --> B[\"Memory Bus\"]`), "
     "with NO parentheses or special characters inside unquoted labels so it always renders cleanly.\n"
+    "- For multi-line Mermaid node labels use `<br/>` (never `\\n`), and NEVER start a Mermaid label "
+    "with `1. `, `- `, or `* ` (use `Step 1:` instead). Prefer compact `graph LR` or balanced trees.\n"
     "- For register layouts, memory maps, or simple structural schematics, you may also use a clean aligned "
     "ASCII block diagram inside a ```text code fence.\n"
     "- Format inline math with `$...$` and display equations on their own lines with `$$...$$` "

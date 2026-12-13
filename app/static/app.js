@@ -105,13 +105,25 @@ function renderMarkdownInto(container, markdownText) {
   }
 }
 
+function sanitizeMermaidSource(src) {
+  return src.replace(/"([^"]*)"/g, (_, inner) => {
+    let clean = inner
+      // Turn literal \n into Mermaid line breaks
+      .replace(/\\n/g, "<br/>")
+      // Prevent Mermaid v11 "Unsupported markdown: list" on numbered or bulleted labels
+      .replace(/(^|<br\/>)\s*(\d+)\.\s+/g, "$1$2) ")
+      .replace(/(^|<br\/>)\s*[-*]\s+/g, "$1• ");
+    return `"${clean}"`;
+  });
+}
+
 async function renderMermaidDiagrams(container) {
   if (!window.mermaid) return;
   const codeBlocks = container.querySelectorAll("pre > code.language-mermaid");
   for (let i = 0; i < codeBlocks.length; i++) {
     const codeEl = codeBlocks[i];
     const preEl = codeEl.parentElement;
-    const source = codeEl.textContent.trim();
+    const source = sanitizeMermaidSource(codeEl.textContent.trim());
     if (!source) continue;
 
     const id = `mmd_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`;

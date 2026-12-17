@@ -73,6 +73,7 @@
       color: var(--text);
       background: #ffffff;
       transition: all 0.15s ease;
+      white-space: nowrap;
     }
     .btn:hover { border-color: #0a0a0a; }
     .btn.primary { background: #0a0a0a; color: #ffffff; border-color: #0a0a0a; }
@@ -123,10 +124,11 @@
       text-align: center;
     }
     .metric-val {
-      font-size: 27px;
+      font-size: clamp(20px, 5vw, 27px);
       font-weight: 800;
       letter-spacing: -0.03em;
       font-family: var(--font-mono);
+      white-space: nowrap;
     }
     .metric-label { margin-top: 6px; font-size: 12.5px; color: var(--secondary); font-weight: 600; }
 
@@ -153,10 +155,21 @@
     }
     video { background: #0a0a0a; }
 
+    .table-card {
+      padding: 16px 20px;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .table-scroll table {
+      min-width: 560px;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { border-bottom: 1px solid var(--border); padding: 12px 10px; text-align: left; }
     th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-    td.num, th.num { text-align: right; font-family: var(--font-mono); }
+    td.num, th.num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
     tr:last-child td { border-bottom: none; font-weight: 700; }
 
     .stack-grid {
@@ -185,6 +198,16 @@
       .metrics { grid-template-columns: repeat(2, 1fr); }
       .stack-grid { grid-template-columns: 1fr; }
     }
+
+    @media (max-width: 640px) {
+      .nav-inner { padding: 0 14px; }
+      .brand-text { display: none; }
+      .nav-links { gap: 8px; }
+      .btn { padding: 7px 11px; font-size: 12px; }
+      main { padding: 36px 16px 64px; }
+      .metric-card { padding: 16px 12px; }
+      .card { padding: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -204,7 +227,7 @@
   <main>
     <div class="hero">
       <div class="kicker">HYBRID RAG · FASTAPI · POSTGRESQL PGVECTOR · DOCKER</div>
-      <h1>Research, synthesize, and write at depth.</h1>
+      <h1>Summarize, practice, and write at depth.</h1>
       <p class="subtitle">
         A zero-cost, containerized Hybrid RAG platform pairing SHA-256 idempotent ingestion,
         16-bit <code>halfvec</code> HNSW search, single-query SQL Reciprocal Rank Fusion, and local
@@ -248,8 +271,9 @@
 
     <section>
       <h2>30-Query Ablation Benchmark</h2>
-      <div class="card">
-        <table>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table>
           <thead>
             <tr>
               <th>Retrieval Pipeline</th>
@@ -287,6 +311,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
